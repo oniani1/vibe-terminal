@@ -1,9 +1,7 @@
 'use client';
 
-import { useRef, useState, useCallback, useEffect } from 'react';
-import Link from 'next/link';
-import { useEthTicker } from '@/hooks/useEthTicker';
-import { AudioPlayer, AudioPlayerRef } from '@/components/audio/AudioPlayer';
+import { useRef, useState, useEffect } from 'react';
+import { useCryptoTicker, CoinSymbol } from '@/hooks/useCryptoTicker';
 import { GrainCanvas } from './GrainCanvas';
 import { StarField } from './StarField';
 import { MarketInfo } from './MarketInfo';
@@ -12,14 +10,11 @@ import { LofiPlayer } from './LofiPlayer';
 import { NewsFeed } from './NewsFeed';
 
 export function StellarTerminal() {
-  const ticker = useEthTicker();
-  const audioRef = useRef<AudioPlayerRef>(null);
+  const [coin, setCoin] = useState<CoinSymbol>('SOL');
+  const ticker = useCryptoTicker(coin);
   const bgRef = useRef<HTMLDivElement>(null);
   const changePercentRef = useRef(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [hasClicked, setHasClicked] = useState(false);
 
-  // Keep changePercentRef synced with ticker data
   changePercentRef.current = ticker.priceChangePercent;
 
   // Load DotGothic16 font
@@ -39,15 +34,10 @@ export function StellarTerminal() {
     let rafId: number;
 
     const animate = (timestamp: number) => {
-      const t = timestamp / 1000; // time in seconds
-
-      // Target hue: sentiment shift + 60-second oscillation
+      const t = timestamp / 1000;
       const targetHue = -5 + changePercentRef.current * 2 + 3 * Math.sin(t * 2 * Math.PI / 60);
-
-      // Target saturation: clamped between 1.0 and 1.8
       const targetSat = Math.max(1.0, Math.min(1.8, 1.4 + changePercentRef.current * 0.05));
 
-      // Glacially slow lerp (~10s convergence at 0.003 per frame)
       currentHue.value += (targetHue - currentHue.value) * 0.003;
       currentSat.value += (targetSat - currentSat.value) * 0.003;
 
@@ -59,27 +49,11 @@ export function StellarTerminal() {
     };
 
     rafId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  const handleFirstClick = useCallback(() => {
-    if (!hasClicked) {
-      setHasClicked(true);
-      setIsPlaying(true);
-    }
-  }, [hasClicked]);
-
-  const handleTogglePlay = useCallback(() => {
-    setIsPlaying(prev => !prev);
-    audioRef.current?.toggleMute();
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
   return (
     <div
-      onClick={handleFirstClick}
       style={{
         position: 'fixed',
         inset: 0,
@@ -91,7 +65,7 @@ export function StellarTerminal() {
         cursor: 'default',
       }}
     >
-      {/* Background image with pan animation — filter driven by rAF loop */}
+      {/* Background image with pan animation */}
       <div
         ref={bgRef}
         className="stellar-bg-pan"
@@ -105,6 +79,17 @@ export function StellarTerminal() {
           backgroundSize: 'cover',
           backgroundPosition: 'center 70%',
           zIndex: 0,
+        }}
+      />
+
+      {/* Vignette darkening on edges */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.35) 70%, rgba(0,0,0,0.7) 100%)',
         }}
       />
 
@@ -128,62 +113,11 @@ export function StellarTerminal() {
           padding: '3vw',
         }}
       >
-        <MarketInfo ticker={ticker} />
+        <MarketInfo ticker={ticker} coin={coin} onCoinChange={setCoin} />
         <StarPrice price={ticker.price} />
-        <LofiPlayer isPlaying={isPlaying} onTogglePlay={handleTogglePlay} />
+        <LofiPlayer />
         <NewsFeed />
       </main>
-
-      {/* Navigation to Ghibli terminal */}
-      <Link
-        href="/"
-        style={{
-          position: 'fixed',
-          top: '4vh',
-          right: '3vw',
-          zIndex: 200,
-          color: 'rgba(255, 255, 255, 0.3)',
-          fontSize: '12px',
-          letterSpacing: '0.1em',
-          textDecoration: 'none',
-          fontFamily: "'DotGothic16', monospace",
-          transition: 'color 0.2s',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)')}
-        onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255, 255, 255, 0.3)')}
-      >
-        ghibli &rarr;
-      </Link>
-
-      {/* Audio */}
-      <AudioPlayer ref={audioRef} />
-
-      {/* First-click prompt */}
-      {!hasClicked && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 150,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            className="animate-pulse"
-            style={{
-              color: 'rgba(255, 255, 255, 0.4)',
-              fontSize: '18px',
-              letterSpacing: '0.15em',
-              fontFamily: "'DotGothic16', monospace",
-            }}
-          >
-            click anywhere to begin
-          </div>
-        </div>
-      )}
     </div>
   );
 }

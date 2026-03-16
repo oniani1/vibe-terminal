@@ -3,7 +3,7 @@ import { StellarTerminal } from '@/components/stellar/StellarTerminal';
 
 export const metadata: Metadata = {
   title: 'Stellar Terminal',
-  description: 'A stellar-themed ETH/USD trading terminal',
+  description: 'A stellar-themed SOL/USD trading terminal',
 };
 
 export default function StellarPage() {

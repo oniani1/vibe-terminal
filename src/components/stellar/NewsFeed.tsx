@@ -11,14 +11,6 @@ interface NewsItem {
   url: string;
 }
 
-const FALLBACK_NEWS: NewsItem[] = [
-  { id: 'f1', title: 'ETH staking deposits reach new all-time high as validators surge', source: 'CoinDesk', publishedOn: Date.now() / 1000 - 180, url: '#' },
-  { id: 'f2', title: 'Ethereum L2 ecosystem TVL surpasses $45B milestone', source: 'The Block', publishedOn: Date.now() / 1000 - 1080, url: '#' },
-  { id: 'f3', title: 'Vitalik outlines next phase of protocol scaling upgrades', source: 'Decrypt', publishedOn: Date.now() / 1000 - 3600, url: '#' },
-  { id: 'f4', title: 'Whale wallets accumulate 200K ETH over the past week', source: 'CryptoSlate', publishedOn: Date.now() / 1000 - 7200, url: '#' },
-  { id: 'f5', title: 'DeFi protocols see surge in ETH-denominated lending activity', source: 'DeFi Pulse', publishedOn: Date.now() / 1000 - 14400, url: '#' },
-];
-
 function timeAgo(timestamp: number): string {
   const seconds = Math.floor(Date.now() / 1000 - timestamp);
   if (seconds < 60) return `${seconds}s ago`;
@@ -31,44 +23,45 @@ function timeAgo(timestamp: number): string {
 }
 
 export function NewsFeed() {
-  const [news, setNews] = useState<NewsItem[]>(FALLBACK_NEWS);
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [, setTick] = useState(0);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const fetchNews = useCallback(async () => {
     try {
+      // Cointelegraph Solana RSS via rss2json (no API key needed)
       const res = await fetch(
-        'https://min-api.cryptocompare.com/data/v2/news/?lang=EN&categories=ETH'
+        'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss%2Ftag%2Fsolana'
       );
       if (!res.ok) return;
       const data = await res.json();
-      if (data.Data?.length > 0) {
+      if (data.status === 'ok' && data.items?.length > 0) {
         setNews(
-          data.Data.slice(0, 5).map((item: Record<string, unknown>) => ({
-            id: String(item.id),
+          data.items.slice(0, 5).map((item: Record<string, unknown>, i: number) => ({
+            id: String(item.guid || i),
             title: String(item.title),
-            source: String(
-              (item.source_info as Record<string, string>)?.name || item.source
-            ),
-            publishedOn: Number(item.published_on),
-            url: String(item.url),
+            source: String(item.author || 'Cointelegraph').replace('Cointelegraph by ', ''),
+            publishedOn: Math.floor(new Date(String(item.pubDate)).getTime() / 1000),
+            url: String(item.link),
           }))
         );
       }
     } catch {
-      /* use fallback */
+      /* keep existing */
     }
   }, []);
 
   useEffect(() => {
     fetchNews();
     const newsInterval = setInterval(fetchNews, 5 * 60 * 1000);
-    // Tick every 30s to refresh relative timestamps
     const tickInterval = setInterval(() => setTick(t => t + 1), 30000);
     return () => {
       clearInterval(newsInterval);
       clearInterval(tickInterval);
     };
   }, [fetchNews]);
+
+  if (news.length === 0) return null;
 
   return (
     <div
@@ -100,48 +93,71 @@ export function NewsFeed() {
         }}
       >
         <span style={{ color: 'rgba(255, 255, 255, 0.3)' }}>* </span>
-        eth signals
+        sol signals
       </div>
 
-      {/* News items with crossfade */}
+      {/* News items */}
       <AnimatePresence mode="popLayout">
-        {news.map(item => (
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0.3, y: 4 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            style={{
-              borderBottom: '1px dotted rgba(255, 255, 255, 0.08)',
-              paddingBottom: '8px',
-            }}
-          >
-            <div
+        {news.map(item => {
+          const isHovered = hoveredId === item.id;
+          return (
+            <motion.a
+              key={item.id}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0.3, y: 4 }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+              onMouseEnter={() => setHoveredId(item.id)}
+              onMouseLeave={() => setHoveredId(null)}
               style={{
-                fontSize: '11px',
-                color: 'rgba(255, 255, 255, 0.85)',
-                lineHeight: 1.5,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
+                display: 'block',
+                textDecoration: 'none',
+                borderBottom: '1px dotted rgba(255, 255, 255, 0.08)',
+                paddingBottom: '8px',
+                paddingLeft: '6px',
+                borderLeft: isHovered
+                  ? '1px solid rgba(255, 255, 255, 0.5)'
+                  : '1px solid transparent',
+                transform: isHovered ? 'translateX(3px)' : 'translateX(0)',
+                transition: 'all 0.3s ease',
+                cursor: 'pointer',
               }}
             >
-              {item.title.toLowerCase()}
-            </div>
-            <div
-              style={{
-                fontSize: '10px',
-                color: 'rgba(255, 255, 255, 0.35)',
-                marginTop: '3px',
-                letterSpacing: '0.05em',
-              }}
-            >
-              {item.source.toLowerCase()} · {timeAgo(item.publishedOn)}
-            </div>
-          </motion.div>
-        ))}
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: isHovered
+                    ? 'rgba(255, 255, 255, 1)'
+                    : 'rgba(255, 255, 255, 0.85)',
+                  lineHeight: 1.5,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  transition: 'color 0.3s ease',
+                }}
+              >
+                {item.title.toLowerCase()}
+              </div>
+              <div
+                style={{
+                  fontSize: '10px',
+                  color: isHovered
+                    ? 'rgba(255, 255, 255, 0.55)'
+                    : 'rgba(255, 255, 255, 0.35)',
+                  marginTop: '3px',
+                  letterSpacing: '0.05em',
+                  transition: 'color 0.3s ease',
+                }}
+              >
+                {item.source.toLowerCase()} · {timeAgo(item.publishedOn)}
+              </div>
+            </motion.a>
+          );
+        })}
       </AnimatePresence>
     </div>
   );

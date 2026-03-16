@@ -1,16 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
-interface LofiPlayerProps {
-  isPlaying: boolean;
-  onTogglePlay: () => void;
-}
-
+const YOUTUBE_STREAM_ID = 'jfKfPfyJRdk';
 const BAR_COUNT = 12;
 const TWO_PI = Math.PI * 2;
 
-// Pre-compute per-bar frequency config (stable across renders)
 const barConfigs = Array.from({ length: BAR_COUNT }, (_, i) => ({
   freq1: 0.8 + i * 0.18,
   freq2: 1.5 + Math.sin(i * 0.7) * 0.5,
@@ -23,13 +18,13 @@ const barConfigs = Array.from({ length: BAR_COUNT }, (_, i) => ({
   amp3: 0.15,
 }));
 
-export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
+export function LofiPlayer() {
+  const [isPlaying, setIsPlaying] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const targetAmpRef = useRef(0);
   const currentAmpRef = useRef(0);
   const rafIdRef = useRef<number>(0);
 
-  // Update target amplitude based on play state (read in rAF loop)
   targetAmpRef.current = isPlaying ? 1 : 0;
 
   useEffect(() => {
@@ -37,9 +32,8 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
 
     const animate = (timestamp: number) => {
       if (startTime === null) startTime = timestamp;
-      const t = (timestamp - startTime) / 1000; // time in seconds
+      const t = (timestamp - startTime) / 1000;
 
-      // Lerp current amplitude toward target (~0.05 per frame at 60fps)
       currentAmpRef.current += (targetAmpRef.current - currentAmpRef.current) * 0.05;
 
       const container = containerRef.current;
@@ -49,22 +43,15 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
           const cfg = barConfigs[i];
           const child = children[i] as HTMLElement;
 
-          // Idle breathing: gentle 2-3px oscillation
           const idleBreath = 12 + 3 * Math.sin(t * 0.5 + cfg.phase1);
-
-          // Active sine-wave composite
           const active =
             50 +
             cfg.amp1 * 50 * Math.sin(t * cfg.freq1 * TWO_PI + cfg.phase1) +
             cfg.amp2 * 50 * Math.sin(t * cfg.freq2 * TWO_PI + cfg.phase2) +
             cfg.amp3 * 50 * Math.sin(t * cfg.freq3 * TWO_PI + cfg.phase3);
 
-          // Clamp active between 5 and 100
           const clampedActive = Math.max(5, Math.min(100, active));
-
-          // Blend between idle and active based on current amplitude
           const finalHeight = idleBreath + (clampedActive - idleBreath) * currentAmpRef.current;
-
           child.style.height = `${finalHeight}%`;
         }
       }
@@ -73,10 +60,7 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
     };
 
     rafIdRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(rafIdRef.current);
-    };
+    return () => cancelAnimationFrame(rafIdRef.current);
   }, []);
 
   return (
@@ -97,7 +81,7 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
         animation: 'stellar-breathe-fast 6s ease-in-out infinite',
       }}
     >
-      {/* Header */}
+      {/* Header with play toggle */}
       <div
         style={{
           display: 'flex',
@@ -107,14 +91,27 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
           color: 'rgba(255, 255, 255, 0.6)',
         }}
       >
-        <span>now playing</span>
-        <span>[ ■ ]</span>
+        <span>lofi radio</span>
+        <button
+          onClick={() => setIsPlaying(prev => !prev)}
+          aria-label={isPlaying ? 'Pause lofi radio' : 'Play lofi radio'}
+          style={{
+            cursor: 'pointer',
+            color: 'rgba(255, 255, 255, 0.8)',
+            background: 'none',
+            border: 'none',
+            fontFamily: "'DotGothic16', monospace",
+            fontSize: '12px',
+          }}
+        >
+          {isPlaying ? '[ pause ]' : '[ play ]'}
+        </button>
       </div>
 
       {/* Track title */}
       <div
         style={{
-          fontSize: '16px',
+          fontSize: '14px',
           color: 'rgba(255, 255, 255, 0.95)',
           whiteSpace: 'nowrap',
           overflow: 'hidden',
@@ -124,9 +121,10 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
         lofi beats to long/short to
       </div>
 
-      {/* Visualizer — direct DOM manipulation via ref */}
+      {/* Sine-wave visualizer bars */}
       <div
         ref={containerRef}
+        aria-hidden="true"
         style={{
           display: 'flex',
           alignItems: 'flex-end',
@@ -147,21 +145,21 @@ export function LofiPlayer({ isPlaying, onTogglePlay }: LofiPlayerProps) {
         ))}
       </div>
 
-      {/* Controls */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '15px',
-          fontSize: '14px',
-          color: 'rgba(255, 255, 255, 0.95)',
-        }}
-      >
-        <span style={{ cursor: 'pointer' }}>|&lt;</span>
-        <span onClick={onTogglePlay} style={{ cursor: 'pointer' }}>
-          {isPlaying ? '||' : '>'}
-        </span>
-        <span style={{ cursor: 'pointer' }}>&gt;|</span>
-      </div>
+      {/* Hidden YouTube iframe for audio */}
+      {isPlaying && (
+        <iframe
+          src={`https://www.youtube.com/embed/${YOUTUBE_STREAM_ID}?autoplay=1&mute=0&controls=0&loop=1`}
+          allow="autoplay"
+          style={{
+            width: 0,
+            height: 0,
+            border: 'none',
+            position: 'absolute',
+            pointerEvents: 'none',
+          }}
+          title="Lofi stream"
+        />
+      )}
     </div>
   );
 }

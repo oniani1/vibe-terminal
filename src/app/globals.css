@@ -25,7 +25,7 @@ html, body {
   background: #0a0a0a;
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
-  cursor: none;
+  cursor: default;
 }
 
 /* Show cursor on mouse move (controlled by JS) */

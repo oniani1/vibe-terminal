@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSpring } from 'framer-motion';
-import { EthTickerData } from '@/hooks/useEthTicker';
+import { TickerData, CoinSymbol } from '@/hooks/useCryptoTicker';
+
+const COINS: CoinSymbol[] = ['SOL', 'BTC', 'ETH'];
 
 interface MarketInfoProps {
-  ticker: EthTickerData;
+  ticker: TickerData;
+  coin: CoinSymbol;
+  onCoinChange: (coin: CoinSymbol) => void;
 }
 
 function formatVolume(vol: number): string {
@@ -18,28 +22,22 @@ function formatNum(n: number): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function MarketInfo({ ticker }: MarketInfoProps) {
-  // Spring-animated values (stiffness: 30, damping: 20)
+export function MarketInfo({ ticker, coin, onCoinChange }: MarketInfoProps) {
   const springConfig = { stiffness: 30, damping: 20 };
   const springVol = useSpring(0, springConfig);
   const springHigh = useSpring(0, springConfig);
   const springLow = useSpring(0, springConfig);
   const springChange = useSpring(0, springConfig);
 
-  // Display states for formatted spring output
   const [displayVol, setDisplayVol] = useState('0');
   const [displayHigh, setDisplayHigh] = useState('0.00');
   const [displayLow, setDisplayLow] = useState('0.00');
   const [displayChange, setDisplayChange] = useState('0.00');
 
-  // Stagger pulse state: -1 = none, 0-3 = which line is pulsing
   const [pulseIndex, setPulseIndex] = useState(-1);
-
-  // Track previous price for detecting new data
   const prevPriceRef = useRef(0);
   const staggerTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Update spring targets when ticker values change
   useEffect(() => {
     if (ticker.volume > 0) springVol.set(ticker.volume);
     if (ticker.high > 0) springHigh.set(ticker.high);
@@ -47,63 +45,44 @@ export function MarketInfo({ ticker }: MarketInfoProps) {
     springChange.set(ticker.priceChangePercent);
   }, [ticker.volume, ticker.high, ticker.low, ticker.priceChangePercent, springVol, springHigh, springLow, springChange]);
 
-  // Subscribe to spring change events for formatted display
   useEffect(() => {
-    const unsubVol = springVol.on('change', (v) => {
-      setDisplayVol(formatVolume(v));
-    });
-    return unsubVol;
+    const unsub = springVol.on('change', (v) => setDisplayVol(formatVolume(v)));
+    return unsub;
   }, [springVol]);
 
   useEffect(() => {
-    const unsubHigh = springHigh.on('change', (v) => {
-      setDisplayHigh(formatNum(v));
-    });
-    return unsubHigh;
+    const unsub = springHigh.on('change', (v) => setDisplayHigh(formatNum(v)));
+    return unsub;
   }, [springHigh]);
 
   useEffect(() => {
-    const unsubLow = springLow.on('change', (v) => {
-      setDisplayLow(formatNum(v));
-    });
-    return unsubLow;
+    const unsub = springLow.on('change', (v) => setDisplayLow(formatNum(v)));
+    return unsub;
   }, [springLow]);
 
   useEffect(() => {
-    const unsubChange = springChange.on('change', (v) => {
-      setDisplayChange(v.toFixed(2));
-    });
-    return unsubChange;
+    const unsub = springChange.on('change', (v) => setDisplayChange(v.toFixed(2)));
+    return unsub;
   }, [springChange]);
 
-  // Detect new data via price change and trigger stagger pulse
   useEffect(() => {
     if (ticker.price > 0 && prevPriceRef.current > 0 && ticker.price !== prevPriceRef.current) {
-      // Clear any in-progress stagger
       staggerTimeoutsRef.current.forEach(clearTimeout);
       staggerTimeoutsRef.current = [];
-
-      // Stagger: cascade pulse through lines 0-3 with 80ms delay
       for (let i = 0; i < 4; i++) {
         const t = setTimeout(() => setPulseIndex(i), i * 80);
         staggerTimeoutsRef.current.push(t);
       }
-
-      // Reset after 400ms from last pulse start
       const resetT = setTimeout(() => setPulseIndex(-1), 3 * 80 + 400);
       staggerTimeoutsRef.current.push(resetT);
     }
     prevPriceRef.current = ticker.price;
   }, [ticker.price]);
 
-  // Cleanup stagger timeouts on unmount
   useEffect(() => {
-    return () => {
-      staggerTimeoutsRef.current.forEach(clearTimeout);
-    };
+    return () => staggerTimeoutsRef.current.forEach(clearTimeout);
   }, []);
 
-  // Use display value's sign for color (spring may transition through zero)
   const changeNum = parseFloat(displayChange);
   const isPositive = isNaN(changeNum) ? ticker.priceChangePercent >= 0 : changeNum >= 0;
 
@@ -123,44 +102,47 @@ export function MarketInfo({ ticker }: MarketInfoProps) {
         fontFamily: "'DotGothic16', monospace",
       }}
     >
+      {/* Coin selector */}
       <div
         style={{
+          display: 'flex',
+          gap: '12px',
           fontSize: '24px',
-          color: 'rgba(255, 255, 255, 0.95)',
           marginBottom: '8px',
           letterSpacing: '0.2em',
         }}
       >
-        ETH / USD
+        {COINS.map((c) => (
+          <span
+            key={c}
+            onClick={() => onCoinChange(c)}
+            style={{
+              color: c === coin ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.25)',
+              cursor: 'pointer',
+              transition: 'color 0.3s ease',
+            }}
+          >
+            {c}
+          </span>
+        ))}
+        <span style={{ color: 'rgba(255, 255, 255, 0.25)', fontSize: '24px' }}>
+          / usd
+        </span>
       </div>
+
       <span>
         <span style={{ color: 'rgba(255, 255, 255, 0.3)' }}>* </span>
         status: {ticker.isConnected ? 'connected' : 'disconnected'}
       </span>
-      <span
-        style={{
-          opacity: pulseIndex === 0 ? 0.7 : 1,
-          transition: 'opacity 0.4s ease',
-        }}
-      >
+      <span style={{ opacity: pulseIndex === 0 ? 0.7 : 1, transition: 'opacity 0.4s ease' }}>
         <span style={{ color: 'rgba(255, 255, 255, 0.3)' }}>* </span>
         24h vol: {displayVol}
       </span>
-      <span
-        style={{
-          opacity: pulseIndex === 1 ? 0.7 : 1,
-          transition: 'opacity 0.4s ease',
-        }}
-      >
+      <span style={{ opacity: pulseIndex === 1 ? 0.7 : 1, transition: 'opacity 0.4s ease' }}>
         <span style={{ color: 'rgba(255, 255, 255, 0.3)' }}>* </span>
         high: {displayHigh}
       </span>
-      <span
-        style={{
-          opacity: pulseIndex === 2 ? 0.7 : 1,
-          transition: 'opacity 0.4s ease',
-        }}
-      >
+      <span style={{ opacity: pulseIndex === 2 ? 0.7 : 1, transition: 'opacity 0.4s ease' }}>
         <span style={{ color: 'rgba(255, 255, 255, 0.3)' }}>* </span>
         low: {displayLow}
       </span>
