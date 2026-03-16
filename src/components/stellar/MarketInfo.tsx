@@ -2,14 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSpring } from 'framer-motion';
-import { TickerData, CoinSymbol } from '@/hooks/useCryptoTicker';
-
-const COINS: CoinSymbol[] = ['SOL', 'BTC', 'ETH'];
+import { TickerData } from '@/hooks/useSolTicker';
 
 interface MarketInfoProps {
   ticker: TickerData;
-  coin: CoinSymbol;
-  onCoinChange: (coin: CoinSymbol) => void;
 }
 
 function formatVolume(vol: number): string {
@@ -22,7 +18,7 @@ function formatNum(n: number): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function MarketInfo({ ticker, coin, onCoinChange }: MarketInfoProps) {
+export function MarketInfo({ ticker }: MarketInfoProps) {
   const springConfig = { stiffness: 30, damping: 20 };
   const springVol = useSpring(0, springConfig);
   const springHigh = useSpring(0, springConfig);
@@ -102,32 +98,15 @@ export function MarketInfo({ ticker, coin, onCoinChange }: MarketInfoProps) {
         fontFamily: "'DotGothic16', monospace",
       }}
     >
-      {/* Coin selector */}
       <div
         style={{
-          display: 'flex',
-          gap: '12px',
           fontSize: '24px',
           marginBottom: '8px',
           letterSpacing: '0.2em',
+          color: 'rgba(255, 255, 255, 0.95)',
         }}
       >
-        {COINS.map((c) => (
-          <span
-            key={c}
-            onClick={() => onCoinChange(c)}
-            style={{
-              color: c === coin ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.25)',
-              cursor: 'pointer',
-              transition: 'color 0.3s ease',
-            }}
-          >
-            {c}
-          </span>
-        ))}
-        <span style={{ color: 'rgba(255, 255, 255, 0.25)', fontSize: '24px' }}>
-          / usd
-        </span>
+        sol <span style={{ color: 'rgba(255, 255, 255, 0.25)' }}>/ usd</span>
       </div>
 
       <span>

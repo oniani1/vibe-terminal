@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { useCryptoTicker, CoinSymbol } from '@/hooks/useCryptoTicker';
+import { useRef, useEffect } from 'react';
+import { useSolTicker } from '@/hooks/useSolTicker';
 import { GrainCanvas } from './GrainCanvas';
 import { StarField } from './StarField';
 import { MarketInfo } from './MarketInfo';
@@ -10,8 +10,7 @@ import { LofiPlayer } from './LofiPlayer';
 import { NewsFeed } from './NewsFeed';
 
 export function StellarTerminal() {
-  const [coin, setCoin] = useState<CoinSymbol>('SOL');
-  const ticker = useCryptoTicker(coin);
+  const ticker = useSolTicker();
   const bgRef = useRef<HTMLDivElement>(null);
   const changePercentRef = useRef(0);
 
@@ -113,7 +112,7 @@ export function StellarTerminal() {
           padding: '3vw',
         }}
       >
-        <MarketInfo ticker={ticker} coin={coin} onCoinChange={setCoin} />
+        <MarketInfo ticker={ticker} />
         <StarPrice price={ticker.price} />
         <LofiPlayer />
         <NewsFeed />

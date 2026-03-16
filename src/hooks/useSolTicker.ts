@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-export type CoinSymbol = 'SOL' | 'BTC' | 'ETH';
-
 export interface TickerData {
   price: number;
   priceChangePercent: number;
@@ -22,24 +20,14 @@ const INITIAL: TickerData = {
   isConnected: false,
 };
 
-export function useCryptoTicker(symbol: CoinSymbol): TickerData {
+export function useSolTicker(): TickerData {
   const [data, setData] = useState<TickerData>(INITIAL);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptRef = useRef(0);
-  const symbolRef = useRef(symbol);
 
-  // Reset data when symbol changes
   useEffect(() => {
-    symbolRef.current = symbol;
-    setData(INITIAL);
-    attemptRef.current = 0;
-
-    // Close existing connection
-    if (reconnectRef.current) clearTimeout(reconnectRef.current);
-    wsRef.current?.close();
-
-    const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}usdt@ticker`;
+    const wsUrl = 'wss://stream.binance.com:9443/ws/solusdt@ticker';
 
     function connect() {
       if (wsRef.current?.readyState === WebSocket.OPEN) return;
@@ -70,12 +58,9 @@ export function useCryptoTicker(symbol: CoinSymbol): TickerData {
 
       ws.onclose = () => {
         setData(prev => ({ ...prev, isConnected: false }));
-        // Only reconnect if symbol hasn't changed
-        if (symbolRef.current === symbol) {
-          const delay = Math.min(1000 * Math.pow(2, attemptRef.current), 30000);
-          attemptRef.current++;
-          reconnectRef.current = setTimeout(connect, delay);
-        }
+        const delay = Math.min(1000 * Math.pow(2, attemptRef.current), 30000);
+        attemptRef.current++;
+        reconnectRef.current = setTimeout(connect, delay);
       };
 
       ws.onerror = () => ws.close();
@@ -87,7 +72,7 @@ export function useCryptoTicker(symbol: CoinSymbol): TickerData {
       wsRef.current?.close();
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
     };
-  }, [symbol]);
+  }, []);
 
   return data;
 }

@@ -236,7 +236,13 @@ export function StarPrice({ price }: StarPriceProps) {
   const directionRef = useRef<Direction>('neutral');
   const glowWrapRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number>(0);
-  const shuffledRef = useRef<string[]>(shuffleArray(TAGLINES));
+  const shuffledRef = useRef<string[]>(TAGLINES);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    shuffledRef.current = shuffleArray(TAGLINES);
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     directionRef.current = direction;
@@ -338,26 +344,28 @@ export function StarPrice({ price }: StarPriceProps) {
           alignItems: 'center',
         }}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={taglineIndex}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1 }}
-            style={{
-              fontSize: '20px',
-              color: 'rgba(255, 255, 255, 0.6)',
-              letterSpacing: '0.15em',
-              wordSpacing: '0.3em',
-              textShadow: '0 2px 4px rgba(0,0,0,0.5)',
-              fontFamily: "'DotGothic16', monospace",
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {shuffledRef.current[taglineIndex]}
-          </motion.div>
-        </AnimatePresence>
+        {mounted && (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={taglineIndex}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1 }}
+              style={{
+                fontSize: '20px',
+                color: 'rgba(255, 255, 255, 0.6)',
+                letterSpacing: '0.15em',
+                wordSpacing: '0.3em',
+                textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                fontFamily: "'DotGothic16', monospace",
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {shuffledRef.current[taglineIndex]}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </div>
     </div>
   );
