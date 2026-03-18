@@ -18,7 +18,10 @@ const barConfigs = Array.from({ length: BAR_COUNT }, (_, i) => ({
   amp3: 0.15,
 }));
 
-export function LofiPlayer() {
+import type { BgTone } from './BackgroundPicker';
+
+export function LofiPlayer({ tone = 'dark' }: { tone?: BgTone }) {
+  const isLight = tone === 'light';
   const [isPlaying, setIsPlaying] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const targetAmpRef = useRef(0);
@@ -73,9 +76,9 @@ export function LofiPlayer() {
         flexDirection: 'column',
         gap: '12px',
         width: '280px',
-        background: 'rgba(0, 0, 0, 0.1)',
+        background: isLight ? 'rgba(0, 0, 0, 0.45)' : 'rgba(0, 0, 0, 0.1)',
         padding: '15px',
-        backdropFilter: 'blur(2px)',
+        backdropFilter: isLight ? 'blur(8px)' : 'blur(2px)',
         borderLeft: '1px solid rgba(255, 255, 255, 0.3)',
         fontFamily: "'DotGothic16', monospace",
         animation: 'stellar-breathe-fast 6s ease-in-out infinite',

@@ -1,30 +1,36 @@
 ## Active Project
-Vibe Terminal — Stellar Terminal
+Vibe Terminal — Stellar Terminal v2 Features
 
 ## Current State
-Last completed: Full Stellar Terminal refactor — multi-coin, star price, taglines, news, lofi player
-Currently attempting: Awaiting user direction on next feature/change
-Next action: User will say "continue" — pick up from here and ask what they want next
+Last completed: Built all 7 features in src/features/stellar-v2/, wired into terminal
+Currently attempting: User testing and refinement
+Next action: Reload and test all features
 
-## Uncommitted Changes (all pass tsc)
-- `src/app/page.tsx` — redirects `/` to `/stellar`
-- `src/app/stellar/page.tsx` — updated description to SOL/USD
-- `src/hooks/useCryptoTicker.ts` — NEW: replaces useEthTicker, supports SOL/BTC/ETH via Binance WS
-- `src/hooks/useEthTicker.ts` — DELETED
-- `src/components/stellar/StellarTerminal.tsx` — refactored: uses useCryptoTicker, coin switching, rAF hue shift
-- `src/components/stellar/StarPrice.tsx` — star-pattern text fill, breathing glow (green/red/white), ~200 shuffled taglines rotating every 25s
-- `src/components/stellar/MarketInfo.tsx` — coin selector (SOL/BTC/ETH), spring-animated stats, staggered pulse on price change
-- `src/components/stellar/NewsFeed.tsx` — Cointelegraph Solana RSS via rss2json, hover effects, time-ago display
-- `src/components/stellar/LofiPlayer.tsx` — sine-wave visualizer bars, hidden YouTube iframe audio
-- `src/app/globals.css` — added stellar keyframe animations (pattern-drift, ripple, breathe-slow/fast)
-- `package-lock.json` — minor dep changes
+## New Files (src/features/stellar-v2/)
+- `coins.ts` — SOL/BTC/ETH coin configs with accent hues and news tags
+- `useCryptoTicker.ts` — Multi-coin WebSocket hook with priceHistory + volatility
+- `useKeyboardNav.ts` — Keyboard event handler hook
+- `useTimeOfDay.ts` — Time-of-day color shift
+- `MarketParticles.tsx` — Canvas particle system + constellation chart
+- `haiku.ts` — Market-mood haiku generator
+- `index.ts` — Barrel export
+
+## Modified Files
+- `StellarTerminal.tsx` — Rewired with all v2 features
+- `StarPrice.tsx` — Haiku display, market state props
+- `MarketInfo.tsx` — Dynamic coin label
+- `NewsFeed.tsx` — Dynamic news tag + coin label
+- `BackgroundPicker.tsx` — Exported BACKGROUNDS array
+
+## Controls
+- Arrow Left/Right: switch coins (SOL/BTC/ETH)
+- Keys 1-9: switch backgrounds
+- All preferences persisted to localStorage
 
 ## Key Decisions
-- Replaced useEthTicker with useCryptoTicker (SOL/BTC/ETH)
-- Home page redirects to /stellar (Ghibli terminal not active)
-- News feed uses Cointelegraph Solana RSS via rss2json (no API key)
-- Lofi player embeds YouTube iframe (jfKfPfyJRdk) for audio
-- All animations use rAF loops or CSS keyframes, no JS intervals for visual updates
+- StarField replaced by canvas MarketParticles
+- BackgroundPicker UI removed, keyboard-only
+- Haiku replaces static taglines
 
 ## Blockers
-None — tsc passes clean, all changes uncommitted
+None — tsc passes clean
